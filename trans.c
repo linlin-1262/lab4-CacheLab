@@ -22,6 +22,112 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
 char transpose_submit_desc[] = "Transpose submission";
 void transpose_submit(int M, int N, int A[N][M], int B[M][N])
 {
+    if (M == 32 && N == 32) {
+        for (int row = 0; row < N; row += 8) {
+            for (int col = 0; col < M; col += 8) {
+                for (int i = row; i < row + 8; ++i) {
+                    //A
+                    int a0 = A[i][col];
+                    int a1 = A[i][col + 1];
+                    int a2 = A[i][col + 2];
+                    int a3 = A[i][col + 3];
+                    int a4 = A[i][col + 4];
+                    int a5 = A[i][col + 5];
+                    int a6 = A[i][col + 6];
+                    int a7 = A[i][col + 7];
+
+                    //B
+                    B[col][i] = a0;
+                    B[col + 1][i] = a1;
+                    B[col + 2][i] = a2;
+                    B[col + 3][i] = a3;
+                    B[col + 4][i] = a4;
+                    B[col + 5][i] = a5;
+                    B[col + 6][i] = a6;
+                    B[col + 7][i] = a7;
+                }
+            }
+        }
+        return;
+    }
+
+if (M == 64 && N == 64) {
+    for (int row = 0; row < N; row += 8) {
+        for (int col = 0; col < M; col += 8) {
+            int a0, a1, a2, a3, a4, a5, a6, a7;
+
+            // 1. 转置A的上半块，右上象限先暂存在B的上半块
+            for (int i = row; i < row + 4; ++i) {
+                a0 = A[i][col];
+                a1 = A[i][col + 1];
+                a2 = A[i][col + 2];
+                a3 = A[i][col + 3];
+                a4 = A[i][col + 4];
+                a5 = A[i][col + 5];
+                a6 = A[i][col + 6];
+                a7 = A[i][col + 7];
+
+                B[col][i]     = a0;
+                B[col + 1][i] = a1;
+                B[col + 2][i] = a2;
+                B[col + 3][i] = a3;
+
+                B[col][i + 4]     = a4;
+                B[col + 1][i + 4] = a5;
+                B[col + 2][i + 4] = a6;
+                B[col + 3][i + 4] = a7;
+            }
+
+            // 2. 按B的行处理两个需要互换位置的象限
+            for (int j = col; j < col + 4; ++j) {
+                a0 = A[row + 4][j];
+                a1 = A[row + 5][j];
+                a2 = A[row + 6][j];
+                a3 = A[row + 7][j];
+
+                // 先取出暂存数据，再覆盖原位置
+                a4 = B[j][row + 4];
+                a5 = B[j][row + 5];
+                a6 = B[j][row + 6];
+                a7 = B[j][row + 7];
+
+                B[j][row + 4] = a0;
+                B[j][row + 5] = a1;
+                B[j][row + 6] = a2;
+                B[j][row + 7] = a3;
+
+                B[j + 4][row]     = a4;
+                B[j + 4][row + 1] = a5;
+                B[j + 4][row + 2] = a6;
+                B[j + 4][row + 3] = a7;
+            }
+
+            // 3. 转置右下象限
+            for (int i = row + 4; i < row + 8; ++i) {
+                a0 = A[i][col + 4];
+                a1 = A[i][col + 5];
+                a2 = A[i][col + 6];
+                a3 = A[i][col + 7];
+
+                B[col + 4][i] = a0;
+                B[col + 5][i] = a1;
+                B[col + 6][i] = a2;
+                B[col + 7][i] = a3;
+            }
+        }
+    }
+    return;
+}
+
+   for (int row = 0; row < N; row += 17) {
+    for (int col = 0; col < M; col += 17) {
+        for (int i = row; i < row + 17 && i < N; ++i) {
+            for (int j = col; j < col + 17 && j < M; ++j) {
+                B[j][i] = A[i][j];
+            }
+        }
+    }
+}
 }
 
 /*
